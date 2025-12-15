@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>ApplyPort – Advisor CRM</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root {
+  --bg:#050a14; --card:#0b1220; --border:#1f2937;
+  --text:#e5e7eb; --muted:#9ca3af;
+  --green:#22c55e; --blue:#38bdf8; --yellow:#f59e0b;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui;background:linear-gradient(180deg,#020617,#050a14);color:var(--text)}
+header{padding:14px 18px;border-bottom:1px solid var(--border);background:rgba(2,6,23,.8);position:sticky;top:0}
+header h1{margin:0;font-size:1rem}
+.wrap{max-width:1200px;margin:18px auto;padding:0 12px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+@media(max-width:900px){.cards{grid-template-columns:1fr 1fr}}
+.card{background:linear-gradient(180deg,#020617,#020617);border:1px solid var(--border);border-radius:16px;padding:14px}
+.card h3{margin:0;font-size:.9rem;color:var(--muted)}
+.card .val{font-size:1.4rem;font-weight:800;margin-top:6px}
+.toolbar{display:flex;gap:8px;margin-bottom:10px}
+input,select,textarea,button{width:100%;padding:10px;border-radius:12px;border:1px solid var(--border);background:#020617;color:var(--text)}
+button{cursor:pointer}
+.btn{background:linear-gradient(135deg,var(--green),#16a34a);border:none;color:#022c22;font-weight:800}
+table{width:100%;border-collapse:collapse;font-size:.8rem}
+th,td{padding:8px;border-bottom:1px solid var(--border);text-align:center}
+th{background:#020617;position:sticky;top:0}
+.badge{padding:4px 10px;border-radius:999px;font-size:.7rem}
+.new{background:#3f2d0a;color:var(--yellow)}
+.interested{background:#082f49;color:var(--blue)}
+.done{background:#052e16;color:var(--green)}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.form textarea{grid-column:1/3}
+@media(max-width:700px){.form{grid-template-columns:1fr}.form textarea{grid-column:1}}
+</style>
+</head>
+<body>
+
+<header><h1>ApplyPort – Advisor CRM</h1></header>
+
+<div class="wrap">
+
+<div class="cards">
+  <div class="card"><h3>کل لیدها</h3><div class="val" id="c_all">0</div></div>
+  <div class="card"><h3>new</h3><div class="val" id="c_new">0</div></div>
+  <div class="card"><h3>interested</h3><div class="val" id="c_int">0</div></div>
+  <div class="card"><h3>done</h3><div class="val" id="c_done">0</div></div>
+</div>
+
+<div class="card">
+<h3>ثبت اطلاعات دانشجو</h3>
+<div class="form">
+  <input id="name" placeholder="نام">
+  <input id="phone" placeholder="شماره">
+  <input id="source" placeholder="منبع">
+  <input id="age" placeholder="سن">
+  <input id="level" placeholder="مقطع">
+  <input id="major" placeholder="رشته">
+  <input id="university" placeholder="دانشگاه">
+  <input id="budget" placeholder="بودجه">
+  <input id="result" placeholder="نتیجه تماس">
+  <select id="status">
+    <option value="new">new</option>
+    <option value="interested">interested</option>
+    <option value="done">done</option>
+  </select>
+  <textarea id="notes" placeholder="یادداشت"></textarea>
+</div>
+<button class="btn" onclick="save()">ذخیره</button>
+</div>
+
+<div class="card" style="margin-top:14px">
+<div class="toolbar">
+  <input id="q" placeholder="جستجو نام یا شماره" oninput="render()">
+  <select id="f" onchange="render()">
+    <option value="">همه وضعیت‌ها</option>
+    <option value="new">new</option>
+    <option value="interested">interested</option>
+    <option value="done">done</option>
+  </select>
+  <button onclick="load()">Refresh</button>
+</div>
+<div style="max-height:520px;overflow:auto">
+<table>
+<thead>
+<tr><th>نام</th><th>شماره</th><th>دانشگاه</th><th>رشته</th><th>وضعیت</th></tr>
+</thead>
+<tbody id="rows"><tr><td colspan="5">در حال بارگذاری…</td></tr></tbody>
+</table>
+</div>
+</div>
+
+</div>
+
+<script>
+const DB_URL = 'https://script.google.com/macros/s/AKfycbw0Jr3AsH1c59xLU1UdaKthMGAo5igYHDmltxTJCnCzURZ79B40MSh_i303Djfe058J/exec';
+let DATA = [];
+
+function save(){
+  const params = new URLSearchParams({
+    name:name.value, phone:phone.value, source:source.value, age:age.value,
+    level:level.value, major:major.value, university:university.value,
+    budget:budget.value, result:result.value, notes:notes.value, status:status.value
+  });
+  fetch(DB_URL + '?' + params.toString())
+    .then(r=>r.text())
+    .then(t=>{ if(t.includes('SAVED')) load(); else alert('خطا در ذخیره'); });
+}
+
+function load(){
+  fetch(DB_URL).then(r=>r.json()).then(d=>{ DATA=d; updateStats(); render(); });
+}
+
+function updateStats(){
+  document.getElementById('c_all').textContent = DATA.length;
+  document.getElementById('c_new').textContent = DATA.filter(x=>x.status==='new').length;
+  document.getElementById('c_int').textContent = DATA.filter(x=>x.status==='interested').length;
+  document.getElementById('c_done').textContent = DATA.filter(x=>x.status==='done').length;
+}
+
+function render(){
+  const qv = document.getElementById('q').value.toLowerCase();
+  const fs = document.getElementById('f').value;
+  document.getElementById('rows').innerHTML = DATA.filter(x=>{
+    const okQ = !qv || (x.name||'').toLowerCase().includes(qv) || (x.phone||'').includes(qv);
+    const okS = !fs || x.status===fs;
+    return okQ && okS;
+  }).map(x=>`
+    <tr>
+      <td>${x.name||''}</td>
+      <td>${x.phone||''}</td>
+      <td>${x.university||''}</td>
+      <td>${x.major||''}</td>
+      <td><span class="badge ${x.status}">${x.status}</span></td>
+    </tr>`).join('');
+}
+
+load();
+</script>
+
+</body>
+</html>
